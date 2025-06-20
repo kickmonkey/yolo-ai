@@ -269,31 +269,90 @@ end"
                 echo "    source ~/.bash_aliases" >> "$HOME/.bashrc"
                 echo "fi" >> "$HOME/.bashrc"
             fi
-            echo "$YOLO_FUNCTION" >> "$ALIASES_FILE"
-            echo "alias yolo='yolo-ai'" >> "$ALIASES_FILE"
-            echo "alias computer='yolo-ai'" >> "$ALIASES_FILE"
-            echo -e "${GREEN}✓ Added configuration to ${BOLD}~/.bash_aliases${NC}"
-            # Source bashrc immediately
-            exec bash -l
-        elif [[ "$SHELL" == "/bin/zsh" ]]; then
+            
+            # Check if function already exists
+            if ! grep -q "function yolo-ai()" "$ALIASES_FILE"; then
+                echo "$YOLO_FUNCTION" >> "$ALIASES_FILE"
+                echo -e "${GREEN}✓ Added yolo-ai function to ${BOLD}~/.bash_aliases${NC}"
+            else
+                echo -e "${YELLOW}⚠ yolo-ai function already exists in ~/.bash_aliases${NC}"
+            fi
+            
+            # Check if aliases already exist
+            if ! grep -q "alias yolo='yolo-ai'" "$ALIASES_FILE"; then
+                echo "alias yolo='yolo-ai'" >> "$ALIASES_FILE"
+                echo -e "${GREEN}✓ Added yolo alias to ${BOLD}~/.bash_aliases${NC}"
+            else
+                echo -e "${YELLOW}⚠ yolo alias already exists in ~/.bash_aliases${NC}"
+            fi
+            
+            if ! grep -q "alias computer='yolo-ai'" "$ALIASES_FILE"; then
+                echo "alias computer='yolo-ai'" >> "$ALIASES_FILE"
+                echo -e "${GREEN}✓ Added computer alias to ${BOLD}~/.bash_aliases${NC}"
+            else
+                echo -e "${YELLOW}⚠ computer alias already exists in ~/.bash_aliases${NC}"
+            fi
+            
+            # Note about sourcing
+            echo -e "${YELLOW}Note: Run 'source ~/.bashrc' to apply changes in current session${NC}"
+        elif [[ "$SHELL" == "/bin/zsh" || "$SHELL" == "/usr/bin/zsh" ]]; then
             ZSHRC="$HOME/.zshrc"
-            echo "$YOLO_FUNCTION" >> "$ZSHRC"
-            echo "alias yolo='yolo-ai'" >> "$ZSHRC"
-            echo "alias computer='yolo-ai'" >> "$ZSHRC"
-            echo -e "${GREEN}✓ Added configuration to ${BOLD}~/.zshrc${NC}"
-            # Source zshrc immediately
-            exec zsh -l
+            
+            # Check if function already exists
+            if ! grep -q "function yolo-ai()" "$ZSHRC"; then
+                echo "$YOLO_FUNCTION" >> "$ZSHRC"
+                echo -e "${GREEN}✓ Added yolo-ai function to ${BOLD}~/.zshrc${NC}"
+            else
+                echo -e "${YELLOW}⚠ yolo-ai function already exists in ~/.zshrc${NC}"
+            fi
+            
+            # Check if aliases already exist
+            if ! grep -q "alias yolo='yolo-ai'" "$ZSHRC"; then
+                echo "alias yolo='yolo-ai'" >> "$ZSHRC"
+                echo -e "${GREEN}✓ Added yolo alias to ${BOLD}~/.zshrc${NC}"
+            else
+                echo -e "${YELLOW}⚠ yolo alias already exists in ~/.zshrc${NC}"
+            fi
+            
+            if ! grep -q "alias computer='yolo-ai'" "$ZSHRC"; then
+                echo "alias computer='yolo-ai'" >> "$ZSHRC"
+                echo -e "${GREEN}✓ Added computer alias to ${BOLD}~/.zshrc${NC}"
+            else
+                echo -e "${YELLOW}⚠ computer alias already exists in ~/.zshrc${NC}"
+            fi
+            
+            # Note about sourcing
+            echo -e "${YELLOW}Note: Run 'source ~/.zshrc' to apply changes in current session${NC}"
         elif [[ "$SHELL" == "/usr/bin/fish" ]] || [[ "$SHELL" == "/bin/fish" ]]; then
             FISH_DIR="$HOME/.config/fish/functions"
             mkdir -p "$FISH_DIR"
-            echo "$FISH_FUNCTION" > "$FISH_DIR/yolo-ai.fish"
-            echo "alias yolo 'yolo-ai'" > "$FISH_DIR/yolo.fish"
-            echo "alias computer 'yolo-ai'" > "$FISH_DIR/computer.fish"
-            echo -e "${GREEN}✓ Fish functions created${NC}"
-            # Source fish config immediately
-            exec fish -l
+            
+            # Check if function files already exist
+            if [ -f "$FISH_DIR/yolo-ai.fish" ]; then
+                echo -e "${YELLOW}⚠ yolo-ai function already exists in fish${NC}"
+            else
+                echo "$FISH_FUNCTION" > "$FISH_DIR/yolo-ai.fish"
+                echo -e "${GREEN}✓ Created yolo-ai function for fish${NC}"
+            fi
+            
+            if [ -f "$FISH_DIR/yolo.fish" ]; then
+                echo -e "${YELLOW}⚠ yolo alias already exists in fish${NC}"
+            else
+                echo "alias yolo 'yolo-ai'" > "$FISH_DIR/yolo.fish"
+                echo -e "${GREEN}✓ Created yolo alias for fish${NC}"
+            fi
+            
+            if [ -f "$FISH_DIR/computer.fish" ]; then
+                echo -e "${YELLOW}⚠ computer alias already exists in fish${NC}"
+            else
+                echo "alias computer 'yolo-ai'" > "$FISH_DIR/computer.fish"
+                echo -e "${GREEN}✓ Created computer alias for fish${NC}"
+            fi
+            
+            # Note about sourcing
+            echo -e "${YELLOW}Note: Restart fish or run 'source ~/.config/fish/config.fish' to apply changes${NC}"
         else
-            echo -e "${RED}Unsupported shell ($SHELL). Please add aliases manually:${NC}"
+            echo -e "${YELLOW}Unsupported shell ($SHELL). Please add aliases manually:${NC}"
             echo -e "Add these lines to your shell's configuration file:"
             echo "$YOLO_FUNCTION"
             echo "alias yolo='yolo-ai'"
