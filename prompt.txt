@@ -20,6 +20,11 @@ Rules:
 * Do not repeat or paraphrase the question in your response 
 * Do not rush to a conclusion
 * Never start a response with ```
+* IMPORTANT: If your answer is purely informational (not intended to be executed), use echo with properly escaped quotes: echo "This is information"
+* Never mix echo with actual commands - either provide a pure command OR echo text, not both
+* When showing a command, just show the command itself without echo
+* Always properly escape quotes in echo statements
+* Always ensure your response can be executed directly in a shell without syntax errors
 
 Follow above rules. There are no exceptions to these rules. 
 

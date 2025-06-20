@@ -6,7 +6,7 @@
 
 import os
 import platform
-from ai_model import AIModel, GroqModel, OpenAIModel, OllamaModel, AnthropicModel, AzureOpenAIModel
+from ai_model import AIModel, GroqModel, OpenAIModel, OllamaModel, AnthropicModel, AzureOpenAIModel, G4FModel
 import sys
 import subprocess
 import dotenv 
@@ -72,22 +72,43 @@ def get_os_friendly_name():
   else:
     return os_name
 
-def chat_completion(client, query, config, shell):
+# Global variable to store conversation history
+conversation_history = []
+
+def chat_completion(client, query, config, shell, use_history=False):
   if query == "":
       print ("No user prompt specified.")
       sys.exit(-1)
  
   system_prompt = get_system_prompt(shell)
-
+  
+  # Initialize messages with system prompt
+  messages = [{"role": "system", "content": system_prompt}]
+  
+  # Add conversation history if requested
+  if use_history and conversation_history:
+    messages.extend(conversation_history)
+  
+  # Add the current query
+  messages.append({"role": "user", "content": query})
+  
   response = client.chat(
     model=config["model"],
-    messages=[
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": query}
-    ],
+    messages=messages,
     temperature=config["temperature"],
     max_tokens=config["max_tokens"])
- 
+  
+  # Add the user query and AI response to history
+  # Always update history regardless of use_history flag
+  if not conversation_history:
+    conversation_history.append({"role": "user", "content": query})
+  else:
+    # Only add if it's not already the last user message
+    if conversation_history[-1]["role"] != "user" or conversation_history[-1]["content"] != query:
+      conversation_history.append({"role": "user", "content": query})
+  
+  conversation_history.append({"role": "assistant", "content": response})
+  
   return response
 
 def check_for_issue(response):
@@ -115,9 +136,12 @@ def prompt_user_for_action(config, ask_flag, response):
   if os.name == "posix" and missing_posix_display():
     if get_os_friendly_name() != "Darwin/macOS":
       copy_to_clipboard_snippet = ""
-
+  
+  # Add follow-up option
+  followup_snippet = " [f]ollow-up"
+  
   if bool(config["safety"]) == True or ask_flag == True:
-    prompt_text = f"Execute command? [Y]es [n]o{modify_snippet}{copy_to_clipboard_snippet} ==> "
+    prompt_text = f"Execute command? [Y]es [n]o{modify_snippet}{copy_to_clipboard_snippet}{followup_snippet} ==> "
     print(prompt_text, end = '')
     user_input = input()
     return user_input 
@@ -126,7 +150,7 @@ def prompt_user_for_action(config, ask_flag, response):
      return "Y"
 
 def eval_user_intent_and_execute(client, config, user_input, command, shell, ask_flag):
-  if user_input.upper() not in ["", "Y", "C", "M"]:
+  if user_input.upper() not in ["", "Y", "C", "M", "F"]:
     print("No action taken.")
     return
   
@@ -146,6 +170,22 @@ def eval_user_intent_and_execute(client, config, user_input, command, shell, ask
     user_intent = prompt_user_for_action(config, ask_flag, modded_response)
     print()
     eval_user_intent_and_execute(client, config, user_intent, modded_response, shell, ask_flag)
+  
+  if user_input.upper() == "F":
+    print("Follow-up question: ", end = '')
+    followup_query = input()
+    
+    # For follow-ups about previous commands, add context
+    if "command" in followup_query.lower() and ("what" in followup_query.lower() or "explain" in followup_query.lower() or "do" in followup_query.lower()):
+      followup_query = f"Regarding the previous command '{command}': {followup_query}"
+    
+    # Use conversation history for follow-up
+    followup_response = chat_completion(client, followup_query, config, shell, use_history=True)
+    check_for_issue(followup_response)
+    check_for_markdown(followup_response)
+    user_intent = prompt_user_for_action(config, ask_flag, followup_response)
+    print()
+    eval_user_intent_and_execute(client, config, user_intent, followup_response, shell, ask_flag)
   
   if user_input.upper() == "C":
       if os.name == "posix" and missing_posix_display():
@@ -185,7 +225,10 @@ def main():
   user_prompt = " ".join(arguments)
 
   ## core prompting loop logic
-  result = chat_completion(client, user_prompt, config, shell) 
+  # Clear conversation history at the start of a new command
+  conversation_history.clear()
+  
+  result = chat_completion(client, user_prompt, config, shell, use_history=False) 
   check_for_issue(result)
   check_for_markdown(result)
 
